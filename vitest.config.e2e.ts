@@ -5,6 +5,9 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
-    include: ['**/*.e2e-spec.ts'],
+    include: ['apps/api/test/**/*.e2e-spec.ts'],
+    setupFiles: ['apps/api/test/setup-e2e.ts'],
+    fileParallelism: false, // suites use one Postgres
+    testTimeout: 15_000, // argon2 + real DB
   },
 });
