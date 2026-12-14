@@ -10,6 +10,7 @@ import { AccessTokenModule } from './modules/access-token/access-token.module.js
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ChannelsModule } from './modules/channels/channels.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { MessagesModule } from './modules/messages/messages.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -36,6 +37,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     AccessTokenModule,
     ChannelsModule,
+    MessagesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
