@@ -7,6 +7,22 @@ datasource db {
     provider = "postgresql"
 }
 
+enum ChannelType {
+    PUBLIC  @map("public")
+    PRIVATE @map("private")
+    DM      @map("dm")
+
+    @@map("channel_type")
+}
+
+enum ChannelRole {
+    OWNER  @map("owner")
+    ADMIN  @map("admin")
+    MEMBER @map("member")
+
+    @@map("channel_role")
+}
+
 model User {
     id           String   @id @default(uuid()) @db.Uuid
     email        String   @unique
@@ -14,5 +30,68 @@ model User {
     displayName  String
     createdAt    DateTime @default(now())
 
+    createdChannels Channel[]       @relation("ChannelCreator")
+    channelMembers  ChannelMember[]
+    messages        Message[]
+
     @@map("users")
+}
+
+model Channel {
+    id          String      @id @default(uuid()) @db.Uuid
+    type        ChannelType
+    name        String?     @db.VarChar(100)
+    description String?     @db.VarChar(500)
+    // Idempotent key for DM pairs: "<smaller-uuid>:<larger-uuid>", NULL for public/private channels.
+    dmKey       String?     @unique @map("dm_key") @db.VarChar(73)
+    createdById String      @map("created_by_id") @db.Uuid
+    createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+    deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+    createdBy User            @relation("ChannelCreator", fields: [createdById], references: [id], onDelete: Restrict)
+    members   ChannelMember[]
+    messages  Message[]
+
+    @@map("channels")
+}
+
+model ChannelMember {
+    channelId         String      @map("channel_id") @db.Uuid
+    userId            String      @map("user_id") @db.Uuid
+    role              ChannelRole @default(MEMBER)
+    // Kept without FK intentionally to avoid circular delete cycles with messages.
+    lastReadMessageId String?     @map("last_read_message_id") @db.Uuid
+    lastReadAt        DateTime?   @map("last_read_at") @db.Timestamptz(6)
+    joinedAt          DateTime    @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+    channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+    user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@id([channelId, userId])
+    @@index([userId])
+    @@map("channel_members")
+}
+
+model Message {
+    id              String    @id @default(uuid()) @db.Uuid
+    channelId       String    @map("channel_id") @db.Uuid
+    senderId        String    @map("sender_id") @db.Uuid
+    content         String    @db.Text
+    // Client-generated idempotency key; NULLs may repeat in Postgres.
+    clientMessageId String?   @map("client_message_id") @db.VarChar(64)
+    parentMessageId String?   @map("parent_message_id") @db.Uuid
+    createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+    editedAt        DateTime? @map("edited_at") @db.Timestamptz(6)
+    deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+    channel Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+    sender  User      @relation(fields: [senderId], references: [id], onDelete: Cascade)
+    parent  Message?  @relation("MessageReplies", fields: [parentMessageId], references: [id], onDelete: SetNull)
+    replies Message[] @relation("MessageReplies")
+
+    @@unique([senderId, clientMessageId], map: "messages_sender_client_message_id_key")
+    @@index([channelId, createdAt(sort: Desc), id(sort: Desc)], map: "messages_channel_created_at_id_idx")
+    @@index([parentMessageId])
+    @@map("messages")
 }
