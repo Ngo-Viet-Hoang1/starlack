@@ -8,6 +8,7 @@ import { CommonModule } from './common/common.module.js';
 import { envSchema } from './config/env.schema.js';
 import { AccessTokenModule } from './modules/access-token/access-token.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { ChannelsModule } from './modules/channels/channels.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -34,6 +35,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     HealthModule,
     AuthModule,
     AccessTokenModule,
+    ChannelsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
