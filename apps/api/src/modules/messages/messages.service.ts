@@ -183,7 +183,7 @@ export class MessagesService {
       });
 
       const dto = toMessageDtoFromRecord(created);
-      await this.events.publishMessageCreated(dto);
+      this.events.publishMessageCreated(dto);
       return { message: dto, created: true };
     } catch (error) {
       if (

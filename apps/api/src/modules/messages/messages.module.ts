@@ -1,9 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ChannelsModule } from '../channels/channels.module.js';
-import {
-  MESSAGE_EVENTS_PUBLISHER,
-  NoopMessageEventsPublisher,
-} from './message-events.publisher.js';
+import { RealtimeModule } from '../realtime/realtime.module.js';
 import {
   ChannelMessagesController,
   MessagesController,
@@ -11,16 +8,9 @@ import {
 import { MessagesService } from './messages.service.js';
 
 @Module({
-  imports: [ChannelsModule],
+  imports: [ChannelsModule, RealtimeModule],
   controllers: [ChannelMessagesController, MessagesController],
-  providers: [
-    MessagesService,
-    NoopMessageEventsPublisher,
-    {
-      provide: MESSAGE_EVENTS_PUBLISHER,
-      useExisting: NoopMessageEventsPublisher,
-    },
-  ],
-  exports: [MessagesService, MESSAGE_EVENTS_PUBLISHER],
+  providers: [MessagesService],
+  exports: [MessagesService],
 })
 export class MessagesModule {}

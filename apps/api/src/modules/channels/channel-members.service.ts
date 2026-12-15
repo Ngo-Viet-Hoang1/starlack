@@ -2,12 +2,17 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { ChannelRole, ChannelType } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { ChannelMembership } from './channel-access.service.js';
+import {
+  CHANNEL_MEMBERSHIP_EVENTS,
+  type ChannelMembershipEvents,
+} from './channel-membership.events.js';
 import type { AddMembersInput, MarkReadInput } from './channels.schemas.js';
 import { ChannelsService } from './channels.service.js';
 import type { ChannelDetail, ChannelMemberDto } from './channels.types.js';
@@ -17,6 +22,8 @@ export class ChannelMembersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly channels: ChannelsService,
+    @Inject(CHANNEL_MEMBERSHIP_EVENTS)
+    private readonly membershipEvents: ChannelMembershipEvents,
   ) {}
 
   listMembers(userId: string, channelId: string): Promise<ChannelMemberDto[]> {
@@ -48,6 +55,8 @@ export class ChannelMembersService {
       })),
       skipDuplicates: true,
     });
+
+    this.membershipEvents.membersAdded(membership.channelId, userIds);
 
     return this.channels.getDetail(actorId, membership.channelId);
   }
@@ -107,6 +116,8 @@ export class ChannelMembersService {
         errorCode: 'MEMBER_NOT_FOUND',
       });
     }
+
+    this.membershipEvents.memberRemoved(membership.channelId, targetUserId);
   }
 
   async leave(userId: string, membership: ChannelMembership): Promise<void> {
@@ -180,6 +191,8 @@ export class ChannelMembersService {
         },
       });
     });
+
+    this.membershipEvents.memberRemoved(membership.channelId, userId);
   }
 
   async updateMemberRole(

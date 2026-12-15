@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,6 +12,10 @@ import {
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { ChannelMembership } from './channel-access.service.js';
+import {
+  CHANNEL_MEMBERSHIP_EVENTS,
+  type ChannelMembershipEvents,
+} from './channel-membership.events.js';
 import type {
   CreateChannelInput,
   UpdateChannelInput,
@@ -24,7 +29,11 @@ import type {
 
 @Injectable()
 export class ChannelsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CHANNEL_MEMBERSHIP_EVENTS)
+    private readonly membershipEvents: ChannelMembershipEvents,
+  ) {}
 
   async createChannel(
     creatorId: string,
@@ -70,6 +79,8 @@ export class ChannelsService {
 
       return created;
     });
+
+    this.membershipEvents.membersAdded(channel.id, [creatorId, ...memberIds]);
 
     return this.getDetail(creatorId, channel.id);
   }
@@ -131,6 +142,8 @@ export class ChannelsService {
 
         return channel;
       });
+
+      this.membershipEvents.membersAdded(created.id, [userId, targetUserId]);
 
       return this.getDetail(userId, created.id);
     } catch (error) {
@@ -313,6 +326,8 @@ export class ChannelsService {
       skipDuplicates: true,
     });
 
+    this.membershipEvents.membersAdded(channelId, [userId]);
+
     return this.getDetail(userId, channelId);
   }
 
@@ -339,5 +354,7 @@ export class ChannelsService {
       where: { id: membership.channelId },
       data: { deletedAt: new Date() },
     });
+
+    this.membershipEvents.channelDeleted(membership.channelId);
   }
 }
