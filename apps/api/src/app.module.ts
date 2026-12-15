@@ -11,8 +11,10 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { ChannelsModule } from './modules/channels/channels.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MessagesModule } from './modules/messages/messages.module.js';
+import { ReactionsModule } from './modules/reactions/reactions.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { RedisModule } from './redis/redis.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,11 +28,15 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       cache: true,
       validationSchema: envSchema,
     }),
-    ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
-      serviceId: 'starlack',
-    }),
+    ...(process.env.NODE_ENV !== 'test'
+      ? [
+          ObserveModule.forRoot({
+            appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
+            appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
+            serviceId: 'starlack',
+          }),
+        ]
+      : []),
     PrismaModule,
     CqrsModule.forRoot(),
     CommonModule,
@@ -40,6 +46,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ChannelsModule,
     MessagesModule,
     SearchModule,
+    RedisModule,
+    ReactionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

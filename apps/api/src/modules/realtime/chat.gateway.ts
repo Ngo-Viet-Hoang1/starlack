@@ -121,6 +121,12 @@ export class ChatGateway
       .emit(REALTIME_EVENTS.MESSAGE_NEW, message);
   }
 
+  publishReactionUpdated(event: ReactionUpdateEvent): void {
+    this.server
+      .to(channelRoom(event.channelId))
+      .emit(REALTIME_EVENTS.REACTION_UPDATE, event);
+  }
+
   membersAdded(channelId: string, userIds: string[]): void {
     if (userIds.length === 0) return;
     this.server.in(userIds.map(userRoom)).socketsJoin(channelRoom(channelId));
