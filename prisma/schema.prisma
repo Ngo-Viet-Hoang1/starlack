@@ -33,6 +33,7 @@ model User {
     createdChannels Channel[]       @relation("ChannelCreator")
     channelMembers  ChannelMember[]
     messages        Message[]
+    reactions       Reaction[]
 
     @@map("users")
 }
@@ -85,13 +86,28 @@ model Message {
     editedAt        DateTime? @map("edited_at") @db.Timestamptz(6)
     deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-    channel Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
-    sender  User      @relation(fields: [senderId], references: [id], onDelete: Cascade)
-    parent  Message?  @relation("MessageReplies", fields: [parentMessageId], references: [id], onDelete: SetNull)
-    replies Message[] @relation("MessageReplies")
+    channel   Channel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
+    sender    User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+    parent    Message?   @relation("MessageReplies", fields: [parentMessageId], references: [id], onDelete: SetNull)
+    replies   Message[]  @relation("MessageReplies")
+    reactions Reaction[]
 
     @@unique([senderId, clientMessageId], map: "messages_sender_client_message_id_key")
     @@index([channelId, createdAt(sort: Desc), id(sort: Desc)], map: "messages_channel_created_at_id_idx")
     @@index([parentMessageId])
     @@map("messages")
+}
+
+model Reaction {
+    messageId String   @map("message_id") @db.Uuid
+    userId    String   @map("user_id") @db.Uuid
+    emoji     String   @db.VarChar(32)
+    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+    message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+    user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@id([messageId, userId, emoji])
+    @@index([messageId])
+    @@map("reactions")
 }
