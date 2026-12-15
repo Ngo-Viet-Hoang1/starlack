@@ -15,6 +15,8 @@ import { ReactionsModule } from './modules/reactions/reactions.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { StorageModule } from './modules/storage/storage.module.js';
+import { AttachmentsModule } from './modules/attachments/attachments.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -48,6 +50,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     SearchModule,
     RedisModule,
     ReactionsModule,
+    StorageModule,
+    AttachmentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
