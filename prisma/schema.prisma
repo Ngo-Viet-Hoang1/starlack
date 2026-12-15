@@ -23,6 +23,13 @@ enum ChannelRole {
     @@map("channel_role")
 }
 
+enum AttachmentStatus {
+    PENDING   @map("pending")
+    CONFIRMED @map("confirmed")
+
+    @@map("attachment_status")
+}
+
 model User {
     id           String   @id @default(uuid()) @db.Uuid
     email        String   @unique
@@ -34,6 +41,7 @@ model User {
     channelMembers  ChannelMember[]
     messages        Message[]
     reactions       Reaction[]
+    attachments     Attachment[]
 
     @@map("users")
 }
@@ -50,9 +58,10 @@ model Channel {
     updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
     deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz(6)
 
-    createdBy User            @relation("ChannelCreator", fields: [createdById], references: [id], onDelete: Restrict)
-    members   ChannelMember[]
-    messages  Message[]
+    createdBy   User            @relation("ChannelCreator", fields: [createdById], references: [id], onDelete: Restrict)
+    members     ChannelMember[]
+    messages    Message[]
+    attachments Attachment[]
 
     @@map("channels")
 }
@@ -86,11 +95,12 @@ model Message {
     editedAt        DateTime? @map("edited_at") @db.Timestamptz(6)
     deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-    channel   Channel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
-    sender    User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
-    parent    Message?   @relation("MessageReplies", fields: [parentMessageId], references: [id], onDelete: SetNull)
-    replies   Message[]  @relation("MessageReplies")
-    reactions Reaction[]
+    channel     Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
+    sender      User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+    parent      Message?     @relation("MessageReplies", fields: [parentMessageId], references: [id], onDelete: SetNull)
+    replies     Message[]    @relation("MessageReplies")
+    reactions   Reaction[]
+    attachments Attachment[]
 
     @@unique([senderId, clientMessageId], map: "messages_sender_client_message_id_key")
     @@index([channelId, createdAt(sort: Desc), id(sort: Desc)], map: "messages_channel_created_at_id_idx")
@@ -110,4 +120,25 @@ model Reaction {
     @@id([messageId, userId, emoji])
     @@index([messageId])
     @@map("reactions")
+}
+
+model Attachment {
+    id         String           @id @default(uuid()) @db.Uuid
+    channelId  String           @map("channel_id") @db.Uuid
+    messageId  String?          @map("message_id") @db.Uuid
+    uploaderId String           @map("uploader_id") @db.Uuid
+    objectKey  String           @unique @map("object_key") @db.VarChar(255)
+    mime       String           @db.VarChar(100)
+    size       Int
+    status     AttachmentStatus @default(PENDING)
+    createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+    channel  Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+    message  Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+    uploader User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+    @@index([channelId])
+    @@index([messageId])
+    @@index([uploaderId])
+    @@map("attachments")
 }
