@@ -84,5 +84,21 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Start Silo (MinIO S3) for E2E tests
+        run: |
+          docker run -d --name ci-silo \
+            -p 9000:9000 \
+            -e MINIO_ROOT_USER=starlack \
+            -e MINIO_ROOT_PASSWORD=change-me-ci \
+            pgsty/silo:RELEASE.2026-11-12T00-00-00Z server /data
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:9000/minio/health/live > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs ci-silo
+          exit 1
+
       - name: E2E tests
         run: pnpm test:e2e
